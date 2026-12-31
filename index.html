@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Demo — Restaurantes Cali | Nexo Tech</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    /* Header */
+    header {
+      background: #020617;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { font-size: 16px; font-weight: 700; }
+    header span { font-size: 11px; color: var(--accent); font-weight: 600; display: block; }
+    .btn-reset {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 58px; z-index: 19;
+    }
+    .tab {
+      flex: 1; padding: 12px 6px; text-align: center; font-size: 13px; font-weight: 600;
+      color: var(--muted); border: none; background: transparent; cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Selector Mesa */
+    .mesas { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; }
+    .mesa-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .mesa-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+
+    /* Grid productos */
+    .cat-title { font-size: 12px; text-transform: uppercase; color: var(--muted); margin: 12px 0 8px; letter-spacing: 0.5px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    .prod {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; cursor: pointer; transition: transform 0.1s; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .prod:active { transform: scale(0.97); }
+    .prod .emoji { font-size: 24px; margin-bottom: 6px; }
+    .prod .name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .prod .price { font-size: 13px; color: var(--accent); font-weight: 700; }
+
+    /* Barra inferior pedido actual */
+    .cart-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #020617;
+      border-top: 1px solid var(--border); padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 30;
+    }
+    .cart-info { font-size: 13px; }
+    .cart-info strong { font-size: 18px; color: var(--accent); display: block; }
+    .btn-pay {
+      background: var(--accent); color: #052e16; border: none; padding: 12px 18px;
+      border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn-pay:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+    /* Modal cobro */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 500px; border-radius: 18px 18px 0 0;
+      padding: 20px; border: 1px solid var(--border); max-height: 88vh; overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 12px; }
+    .order-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-weight: bold; cursor: pointer;
+    }
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+    .pm-btn {
+      padding: 12px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .pm-btn.active { border-color: var(--accent); background: rgba(34,197,94,0.15); color: var(--accent); }
+    .btn-confirm {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: var(--accent); color: #052e16; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .btn-cancel {
+      width: 100%; padding: 10px; border: none; border-radius: 10px; margin-top: 8px;
+      background: transparent; color: var(--muted); font-size: 14px; cursor: pointer;
+    }
+
+    /* Gastos & Caja */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input {
+      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .btn-gasto {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--warn); color: #1c1917; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg); padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .kpi small { color: var(--muted); font-size: 11px; display: block; margin-bottom: 4px; }
+    .kpi strong { font-size: 18px; }
+    .kpi.neto { grid-column: span 2; border-color: var(--accent); background: rgba(34,197,94,0.08); }
+    .kpi.neto strong { font-size: 26px; color: var(--accent); }
+    .hist-item {
+      display: flex; justify-content: space-between; font-size: 13px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .hist-item small { color: var(--muted); display: block; font-size: 11px; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 10px;
+      background: var(--bg); border: 1px solid var(--border); margin-top: 2px;
+    }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #052e16; padding: 8px 16px; border-radius: 99px;
+      font-size: 13px; font-weight: 700; display: none; z-index: 60;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🍗 Restaurante La Esquina (Demo)</h1>
+    <span>POS Ligero • Nexo Tech Cali</span>
+  </div>
+  <button class="btn-reset" onclick="resetDemo()">Reiniciar Demo</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="openTab('pedidos', this)">🧾 Pedidos</button>
+  <button class="tab" onclick="openTab('gastos', this)">💸 Gastos</button>
+  <button class="tab" onclick="openTab('caja', this)">📊 Cuadre Caja</button>
+</div>
+
+<div class="toast" id="toast">Guardado ✅</div>
+
+<div class="container">
+  <!-- SECCIÓN 1: PEDIDOS -->
+  <div id="pedidos" class="section active">
+    <div class="mesas" id="mesasBar"></div>
+
+    <div class="cat-title">Corrientazos y Platos</div>
+    <div class="grid" id="gridPlatos"></div>
+
+    <div class="cat-title">Comidas Rápidas</div>
+    <div class="grid" id="gridRapidas"></div>
+
+    <div class="cat-title">Bebidas</div>
+    <div class="grid" id="gridBebidas"></div>
+  </div>
+
+  <!-- SECCIÓN 2: GASTOS -->
+  <div id="gastos" class="section">
+    <div class="card">
+      <h2 style="font-size:16px; margin-bottom:12px;">Registrar gasto del día</h2>
+      <div class="form-group">
+        <label>Concepto (Ej: Plátanos, Gas, Domicilio)</label>
+        <input type="text" id="gastoDesc" placeholder="¿En qué se gastó?" />
+      </div>
+      <div class="form-group">
+        <label>Valor ($ COP)</label>
+        <input type="number" id="gastoValor" placeholder="Ej: 15000" />
+      </div>
+      <button class="btn-gasto" onclick="agregarGasto()">Guardar Gasto</button>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px; margin-bottom:8px;">Gastos de hoy</h3>
+      <div id="listaGastos"></div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: CUADRE DE CAJA -->
+  <div id="caja" class="section">
+    <div class="card">
+      <h2 style="font-size:16px; margin-bottom:12px;">Resumen del Turno</h2>
+      <div class="kpi-grid">
+        <div class="kpi neto">
+          <small>GANANCIA NETA EN CAJA (Ventas − Gastos)</small>
+          <strong id="kpiNeto">$0</strong>
+        </div>
+        <div class="kpi"><small>💵 Efectivo</small><strong id="kpiEfectivo">$0</strong></div>
+        <div class="kpi"><small>📱 Nequi</small><strong id="kpiNequi">$0</strong></div>
+        <div class="kpi"><small>🔴 Daviplata</small><strong id="kpiDaviplata">$0</strong></div>
+        <div class="kpi"><small>💸 Total Gastos</small><strong id="kpiGastos" style="color:var(--warn)">$0</strong></div>
+      </div>
+      <p style="font-size:12px; color:var(--muted);">
+        Pedidos registrados hoy: <strong id="kpiCount" style="color:var(--text);">0</strong>
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px; margin-bottom:8px;">Últimos pedidos (1 fila por pedido)</h3>
+      <div id="listaVentas"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Barra inferior -->
+<div class="cart-bar" id="cartBar">
+  <div class="cart-info">
+    <span id="cartMesa">Mesa 1 • 0 ítems</span>
+    <strong id="cartTotal">$0</strong>
+  </div>
+  <button class="btn-pay" id="btnAbrirCobro" disabled onclick="abrirModal()">Cobrar / Ver</button>
+</div>
+
+<!-- Modal Cobro -->
+<div class="modal-bg" id="modalCobro">
+  <div class="modal">
+    <h2 id="modalTitle">Pedido — Mesa 1</h2>
+    <div id="modalItems"></div>
+    <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:800; margin:14px 0;">
+      <span>Total:</span>
+      <span style="color:var(--accent);" id="modalTotal">$0</span>
+    </div>
+    <label>Método de pago:</label>
+    <div class="pay-methods">
+      <button class="pm-btn active" onclick="selectPM('Efectivo', this)">💵 Efectivo</button>
+      <button class="pm-btn" onclick="selectPM('Nequi', this)">📱 Nequi</button>
+      <button class="pm-btn" onclick="selectPM('Daviplata', this)">🔴 Daviplata</button>
+    </div>
+    <button class="btn-confirm" onclick="confirmarVenta()">Confirmar Venta</button>
+    <button class="btn-cancel" onclick="cerrarModal()">Seguir agregando</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbyQy8Motbf5eYQEGhbMSvVB-2krV_6JRFxgq8BnKWZJYC7qjJIRrD75-v1aUh8zVJj-sg/exec";
+  const MESAS = ['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Para llevar'];
+  const PRODUCTOS = [
+    { id: 1, cat: 'platos', emoji: '🍗', nombre: 'Corrientazo Pollo', precio: 14000 },
+    { id: 2, cat: 'platos', emoji: '🥩', nombre: 'Corrientazo Carne', precio: 15000 },
+    { id: 3, cat: 'platos', emoji: '🍲', nombre: 'Sopa del día', precio: 6000 },
+    { id: 4, cat: 'rapidas', emoji: '🍔', nombre: 'Hamburguesa Especial', precio: 18000 },
+    { id: 5, cat: 'rapidas', emoji: '🍟', nombre: 'Salchipapa Personal', precio: 16000 },
+    { id: 6, cat: 'rapidas', emoji: '🌭', nombre: 'Perro Caliente', precio: 12000 },
+    { id: 7, cat: 'bebidas', emoji: '🥤', nombre: 'Gaseosa 400ml', precio: 4000 },
+    { id: 8, cat: 'bebidas', emoji: '🧃', nombre: 'Jugo Natural', precio: 5000 },
+    { id: 9, cat: 'bebidas', emoji: '💧', nombre: 'Botella de Agua', precio: 3000 }
+  ];
+
+  let mesaActual = 'Mesa 1';
+  let metodoPago = 'Efectivo';
+  let cart = [];
+  let ventas = JSON.parse(localStorage.getItem('demo_ventas') || '[]');
+  let gastos = JSON.parse(localStorage.getItem('demo_gastos') || '[]');
+
+  const fmt = n => '$' + Number(n).toLocaleString('es-CO');
+  async function enviarASheets(payload) {
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    console.error('Error guardando en Sheets:', err);
+  }
+}
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 1800);
+  }
+
+  function renderMesas() {
+    document.getElementById('mesasBar').innerHTML = MESAS.map(m =>
+      `<button class="mesa-btn ${m === mesaActual ? 'active' : ''}" onclick="setMesa('${m}')">${m}</button>`
+    ).join('');
+  }
+
+  function setMesa(m) {
+    mesaActual = m;
+    renderMesas();
+    updateCartBar();
+  }
+
+  function renderProductos() {
+    const card = p => `
+      <div class="prod" onclick="addCart(${p.id})">
+        <div class="emoji">${p.emoji}</div>
+        <div class="name">${p.nombre}</div>
+        <div class="price">${fmt(p.precio)}</div>
+      </div>`;
+    document.getElementById('gridPlatos').innerHTML = PRODUCTOS.filter(p => p.cat === 'platos').map(card).join('');
+    document.getElementById('gridRapidas').innerHTML = PRODUCTOS.filter(p => p.cat === 'rapidas').map(card).join('');
+    document.getElementById('gridBebidas').innerHTML = PRODUCTOS.filter(p => p.cat === 'bebidas').map(card).join('');
+  }
+
+  function addCart(id) {
+    const item = cart.find(i => i.id === id);
+    if (item) item.qty++;
+    else {
+      const p = PRODUCTOS.find(x => x.id === id);
+      cart.push({ ...p, qty: 1 });
+    }
+    updateCartBar();
+  }
+
+  function changeQty(id, delta) {
+    const idx = cart.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    updateCartBar();
+    if (cart.length === 0) cerrarModal();
+    else renderModalItems();
+  }
+
+  function updateCartBar() {
+    const total = cart.reduce((s, i) => s + i.precio * i.qty, 0);
+    const qty = cart.reduce((s, i) => s + i.qty, 0);
+    document.getElementById('cartMesa').textContent = `${mesaActual} • ${qty} ítem${qty === 1 ? '' : 's'}`;
+    document.getElementById('cartTotal').textContent = fmt(total);
+    document.getElementById('btnAbrirCobro').disabled = qty === 0;
+  }
+
+  function abrirModal() {
+    document.getElementById('modalTitle').textContent = `Pedido — ${mesaActual}`;
+    renderModalItems();
+    document.getElementById('modalCobro').classList.add('open');
+  }
+
+  function cerrarModal() {
+    document.getElementById('modalCobro').classList.remove('open');
+  }
+
+  function renderModalItems() {
+    const total = cart.reduce((s, i) => s + i.precio * i.qty, 0);
+    document.getElementById('modalItems').innerHTML = cart.map(i => `
+      <div class="order-item">
+        <div>
+          <strong>${i.nombre}</strong>
+          <div style="font-size:12px; color:var(--muted);">${fmt(i.precio * i.qty)}</div>
+        </div>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeQty(${i.id}, -1)">-</button>
+          <span>${i.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${i.id}, 1)">+</button>
+        </div>
+      </div>`).join('');
+    document.getElementById('modalTotal').textContent = fmt(total);
+  }
+
+  function selectPM(pm, el) {
+    metodoPago = pm;
+    document.querySelectorAll('.pm-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function confirmarVenta() {
+    const total = cart.reduce((s, i) => s + i.precio * i.qty, 0);
+    const resumen = cart.map(i => `${i.qty}x ${i.nombre}`).join(', ');
+    const venta = {
+      id: Date.now(),
+      hora: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }),
+      mesa: mesaActual,
+      detalle: resumen,
+      total,
+      metodo: metodoPago
+    };
+    ventas.unshift(venta);
+    enviarASheets({ tipo: 'venta', mesa: mesaActual, detalle: resumen, total, metodo: metodoPago });
+    localStorage.setItem('demo_ventas', JSON.stringify(ventas));
+    cart = [];
+    cerrarModal();
+    updateCartBar();
+    renderCaja();
+    showToast(`Venta ${fmt(total)} (${metodoPago}) ✅`);
+  }
+
+  function agregarGasto() {
+    enviarASheets({ tipo: 'gasto', desc, valor });
+    const desc = document.getElementById('gastoDesc').value.trim();
+    const valor = Number(document.getElementById('gastoValor').value);
+    if (!desc || valor <= 0) return alert('Escribe el concepto y un valor válido.');
+    gastos.unshift({
+      id: Date.now(),
+      hora: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }),
+      desc,
+      valor
+    });
+    localStorage.setItem('demo_gastos', JSON.stringify(gastos));
+    document.getElementById('gastoDesc').value = '';
+    document.getElementById('gastoValor').value = '';
+    renderCaja();
+    showToast(`Gasto guardado ✅`);
+  }
+
+  function renderCaja() {
+    const ef = ventas.filter(v => v.metodo === 'Efectivo').reduce((s, v) => s + v.total, 0);
+    const ne = ventas.filter(v => v.metodo === 'Nequi').reduce((s, v) => s + v.total, 0);
+    const da = ventas.filter(v => v.metodo === 'Daviplata').reduce((s, v) => s + v.total, 0);
+    const tg = gastos.reduce((s, g) => s + g.valor, 0);
+    const neto = (ef + ne + da) - tg;
+
+    document.getElementById('kpiEfectivo').textContent = fmt(ef);
+    document.getElementById('kpiNequi').textContent = fmt(ne);
+    document.getElementById('kpiDaviplata').textContent = fmt(da);
+    document.getElementById('kpiGastos').textContent = fmt(tg);
+    document.getElementById('kpiNeto').textContent = fmt(neto);
+    document.getElementById('kpiCount').textContent = ventas.length;
+
+    document.getElementById('listaVentas').innerHTML = ventas.length
+      ? ventas.map(v => `
+        <div class="hist-item">
+          <div>
+            <strong>${v.mesa}</strong> — ${v.detalle}
+            <small>${v.hora} • <span class="badge">${v.metodo}</span></small>
+          </div>
+          <strong style="color:var(--accent);">${fmt(v.total)}</strong>
+        </div>`).join('')
+      : '<p style="font-size:13px; color:var(--muted);">Aún no hay pedidos en este demo.</p>';
+
+    document.getElementById('listaGastos').innerHTML = gastos.length
+      ? gastos.map(g => `
+        <div class="hist-item">
+          <div><strong>${g.desc}</strong><small>${g.hora}</small></div>
+          <strong style="color:var(--warn);">-${fmt(g.valor)}</strong>
+        </div>`).join('')
+      : '<p style="font-size:13px; color:var(--muted);">Sin gastos registrados hoy.</p>';
+  }
+
+  function openTab(id, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    el.classList.add('active');
+    document.getElementById('cartBar').style.display = id === 'pedidos' ? 'flex' : 'none';
+  }
+
+  function resetDemo() {
+    if (!confirm('¿Borrar las ventas y gastos de prueba?')) return;
+    ventas = [];
+    gastos = [];
+    localStorage.removeItem('demo_ventas');
+    localStorage.removeItem('demo_gastos');
+    renderCaja();
+    showToast('Demo reiniciado');
+  }
+
+  renderMesas();
+  renderProductos();
+  renderCaja();
+  updateCartBar();
+</script>
+</body>
+</html>
